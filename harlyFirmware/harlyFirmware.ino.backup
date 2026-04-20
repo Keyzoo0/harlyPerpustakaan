@@ -1,0 +1,382 @@
+#include <WiFi.h>
+#include <ESPmDNS.h>
+#include <ESPAsyncWebServer.h>
+#include <LittleFS.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <SPI.h>
+#include <MFRC522v2.h>
+#include <MFRC522DriverSPI.h>
+#include <MFRC522DriverPinSimple.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+// WiFi Configuration
+const char* ssid     = "ROSI1";
+const char* password = "20517420";
+
+// Pin Definitions
+#define RST_PIN       22
+#define SS_PIN        5
+#define BUZZER_PIN    26
+#define I2C_SDA       21
+#define I2C_SCL       22
+
+// LCD Configuration (I2C 16x2)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// MFRC522 Configuration (SPI v2)
+MFRC522DriverPinSimple ss_pin(SS_PIN);
+MFRC522DriverSPI driver(ss_pin);
+MFRC522 rfid(driver);
+
+// Web Server
+AsyncWebServer server(80);
+AsyncEventSource events("/events");
+
+// Global Variables
+enum Mode { USER_MODE, ADMIN_MODE };
+Mode currentMode = USER_MODE;
+
+String lastCardUID = "";
+unsigned long lastCardTime = 0;
+const unsigned long CARD_DEBOUNCE = 3000; // 3 detik debounce
+const unsigned long CARD_TIMEOUT = 1000;   // 1 detik timeout
+
+bool cardPresent = false;
+unsigned long lastCardFoundTime = 0;
+
+// Semaphore & Mutex for thread safety
+SemaphoreHandle_t rfidMutex;
+SemaphoreHandle_t lcdMutex;
+
+// Task Handles
+TaskHandle_t rfidTaskHandle = NULL;
+
+// Buzzer Functions
+void bip() {
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(100);
+  digitalWrite(BUZZER_PIN, LOW);
+}
+
+void bip_error() {
+  for(int i = 0; i < 2; i++) {
+    digitalWrite(BUZZER_PIN, HIGH);
+    delay(100);
+    digitalWrite(BUZZER_PIN, LOW);
+    delay(100);
+  }
+}
+
+void bip_success() {
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(300);
+  digitalWrite(BUZZER_PIN, LOW);
+}
+
+// LCD Functions
+void displayMessage(const char* line1, const char* line2) {
+  BaseType_t schedulerState = xTaskGetSchedulerState();
+
+  if(schedulerState == taskSCHEDULER_RUNNING) {
+    if(xSemaphoreTake(lcdMutex, portMAX_DELAY) == pdTRUE) {
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print(line1);
+      lcd.setCursor(0, 1);
+      lcd.print(line2);
+      xSemaphoreGive(lcdMutex);
+    }
+  } else {
+    // Direct access when scheduler not running
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print(line1);
+    lcd.setCursor(0, 1);
+    lcd.print(line2);
+  }
+}
+
+// Format UID to HEX uppercase
+String uidToHexUpper(const MFRC522::Uid* uid) {
+  String s;
+  for (byte i = 0; i < uid->size; i++) {
+    if (uid->uidByte[i] < 0x10) s += '0';
+    s += String(uid->uidByte[i], HEX);
+    if (i < uid->size - 1) s += ':';
+  }
+  s.toUpperCase();
+  return s;
+}
+
+// RFID Task (Core 0)
+void rfidTask(void* pvParameters) {
+  Serial.println("RFID Task started on Core: " + String(xPortGetCoreID()));
+
+  // Initialize SPI
+  SPI.begin();
+
+  // Initialize MFRC522
+  rfid.PCD_Init();
+  Serial.println("MFRC522 initialized on Core 0");
+
+  while(true) {
+    unsigned long currentTime = millis();
+
+    if(xSemaphoreTake(rfidMutex, portMAX_DELAY) == pdTRUE) {
+      // Check if card is present
+      if(rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) {
+        String uid = uidToHexUpper(&rfid.uid);
+        cardPresent = true;
+        lastCardFoundTime = currentTime;
+
+        // Check debounce
+        if(uid != lastCardUID || (currentTime - lastCardTime) > CARD_DEBOUNCE) {
+          lastCardUID = uid;
+          lastCardTime = currentTime;
+
+          Serial.println("Card detected: " + uid);
+          bip();
+
+          // Send via EventSource
+          String json = "{\"uid\":\"" + uid + "\",\"mode\":\"" + String(currentMode == USER_MODE ? "user" : "admin") + "\"}";
+          events.send(json.c_str(), "rfid", millis());
+
+          // LCD feedback
+          if(currentMode == USER_MODE) {
+            displayMessage("Kartu Terdeteksi", "Memproses...");
+          } else {
+            displayMessage("Mode Admin", "Kartu Terbaca");
+          }
+        }
+
+        // Halt card
+        rfid.PICC_HaltA();
+        rfid.PCD_StopCrypto1();
+      } else {
+        // Check timeout - no card for CARD_TIMEOUT
+        if(cardPresent && (currentTime - lastCardFoundTime > CARD_TIMEOUT)) {
+          cardPresent = false;
+          Serial.println("Card removed");
+        }
+      }
+
+      xSemaphoreGive(rfidMutex);
+    }
+
+    vTaskDelay(100 / portTICK_PERIOD_MS); // Non-blocking delay
+  }
+}
+
+// Setup LittleFS
+bool setupLittleFS() {
+  if(!LittleFS.begin()) {
+    Serial.println("An Error has occurred while mounting LittleFS");
+    return false;
+  }
+  Serial.println("LittleFS mounted successfully");
+
+  // List files for debugging
+  File root = LittleFS.open("/");
+  File file = root.openNextFile();
+  Serial.println("Files in LittleFS:");
+  while (file) {
+    Serial.print("  ");
+    Serial.print(file.name());
+    Serial.print(" (");
+    Serial.print(file.size());
+    Serial.println(" bytes)");
+    file = root.openNextFile();
+  }
+  root.close();
+
+  return true;
+}
+
+// Setup WiFi
+void setupWiFi() {
+  Serial.print("Connecting to WiFi...");
+  delay(100); // Small delay before LCD access
+  displayMessage("Koneksi WiFi...", "Mohon Tunggu");
+
+  WiFi.begin(ssid, password);
+  while(WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nWiFi connected. IP: " + WiFi.localIP().toString());
+  displayMessage("WiFi Connected", WiFi.localIP().toString().c_str());
+}
+
+// Setup mDNS
+void setupmDNS() {
+  if(!MDNS.begin("harly")) {
+    Serial.println("Error setting up mDNS responder!");
+    while(1) delay(1000);
+  }
+
+  Serial.println("mDNS responder started");
+  Serial.println("Access via: http://perpustukaan.local");
+  Serial.println("Access via: http://admin.local");
+
+  MDNS.addService("http", "tcp", 80);
+}
+
+// Setup Web Server
+void setupWebServer() {
+  // Static file serving with routing based on host
+  server.serveStatic("/", LittleFS, "/user/").setDefaultFile("index.html");
+
+  // Custom handler for routing
+  server.onNotFound([](AsyncWebServerRequest *request) {
+    String host = request->host();
+    String path = request->url();
+
+    // Check if admin request
+    if(host.indexOf("admin") >= 0) {
+      String adminPath = "/admin" + path;
+      if(adminPath == "/admin/") adminPath = "/admin/index.html";
+
+      if(LittleFS.exists(adminPath)) {
+        request->send(LittleFS, adminPath);
+      } else {
+        request->send(404, "text/plain", "Not Found");
+      }
+    }
+    // Check if user/library request
+    else if(host.indexOf("perpustukaan")") >= 0 || host.indexOf("library") >= 0) {
+      String userPath = "/user" + path;
+      if(userPath == "/user/") userPath = "/user/index.html";
+
+      if(LittleFS.exists(userPath)) {
+        request->send(LittleFS, userPath);
+      } else {
+        request->send(404, "text/plain", "Not Found");
+      }
+    }
+    // Default to user
+    else {
+      String defaultPath = "/user" + path;
+      if(defaultPath == "/user/") defaultPath = "/user/index.html";
+
+      if(LittleFS.exists(defaultPath)) {
+        request->send(LittleFS, defaultPath);
+      } else {
+        request->send(404, "text/plain", "Not Found");
+      }
+    }
+  });
+
+  // API: Set mode
+  server.on("/api/mode", HTTP_POST, [](AsyncWebServerRequest *request) {
+    if(request->hasParam("mode", true)) {
+      String mode = request->getParam("mode", true)->value();
+      if(mode == "admin") {
+        currentMode = ADMIN_MODE;
+        displayMessage("Mode Admin Aktif", "Scan Kartu");
+        request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":\"admin\"}");
+      } else if(mode == "user") {
+        currentMode = USER_MODE;
+        displayMessage("Mode User Aktif", "Siap Scan");
+        request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":\"user\"}");
+      } else {
+        request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Invalid mode\"}");
+      }
+    } else {
+      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Missing mode parameter\"}");
+    }
+  });
+
+  // API: Display LCD
+  server.on("/api/lcd", HTTP_POST, [](AsyncWebServerRequest *request) {
+    if(request->hasParam("line1", true) && request->hasParam("line2", true)) {
+      String line1 = request->getParam("line1", true)->value();
+      String line2 = request->getParam("line2", true)->value();
+
+      // Truncate to 16 characters
+      if(line1.length() > 16) line1 = line1.substring(0, 16);
+      if(line2.length() > 16) line2 = line2.substring(0, 16);
+
+      displayMessage(line1.c_str(), line2.c_str());
+      request->send(200, "application/json", "{\"status\":\"ok\"}");
+    } else {
+      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Missing line1 or line2 parameter\"}");
+    }
+  });
+
+  // API: Get IP
+  server.on("/api/ip", HTTP_GET, [](AsyncWebServerRequest *request) {
+    String json = "{\"ip\":\"" + WiFi.localIP().toString() + "\",\"ssid\":\"" + String(ssid) + "\"}";
+    request->send(200, "application/json", json);
+  });
+
+  // EventSource setup
+  events.onConnect([](AsyncEventSourceClient *client) {
+    client->send("hello!", NULL, millis(), 1000);
+  });
+  server.addHandler(&events);
+
+  server.begin();
+  Serial.println("HTTP server started");
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  Serial.println("=== Harly Library RFID System ===");
+  Serial.println("Initializing...");
+
+  // Initialize I2C
+  Wire.begin(I2C_SDA, I2C_SCL);
+  Wire.setClock(400000);
+
+  // Initialize Buzzer
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+
+  // Initialize LCD
+  lcd.init();
+  lcd.backlight();
+  displayMessage("Sistem Dimulai", "Mohon Tunggu...");
+
+  // Create semaphores
+  rfidMutex = xSemaphoreCreateMutex();
+  lcdMutex = xSemaphoreSemaphoreCreate();
+
+  // Setup WiFi
+  setupWiFi();
+
+  // Setup mDNS
+  setupmDNS();
+
+  // Setup LittleFS
+  if(setupLittleFS()) {
+    setupWebServer();
+  }
+
+  // Create RFID Task on Core 0
+  xTaskCreatePinnedToCore(
+    rfidTask,         // Task function
+    "RFID Task",      // Task name
+    10000,            // Stack size
+    NULL,             // Parameters
+    1,                // Priority
+    &rfidTaskHandle,  // Task handle
+    0                 // Core 0
+  );
+
+  bip_success();
+  displayMessage("Sistem Siap", "Harly Library");
+
+  Serial.println("=== System Ready ===");
+  Serial.println("Core 0: RFID Task");
+  Serial.println("Core 1: AsyncWebServer");
+}
+
+void loop() {
+  // AsyncWebServer runs in background
+  // All logic handled in RFID task
+}
