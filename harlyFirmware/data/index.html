@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Universitas PGRI Mahadewa Indonesia</title>
+    <link rel="icon" type="image/x-icon" href="/logo.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#fbbf24',
+                        secondary: '#f59e0b',
+                        success: '#22c55e',
+                        danger: '#ef4444',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in',
+                        'slide-up': 'slideUp 0.6s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-yellow-900 to-slate-900 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+        <!-- Header -->
+        <header class="text-center mb-12 animate-fade-in">
+            <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-primary to-secondary rounded-2xl shadow-2xl mb-4">
+                <img src="/logo.ico" alt="Logo" class="w-20 h-20 object-contain">
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-2">
+                <span class="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Perpustakaan</span>
+            </h1>
+            <p class="text-slate-400 text-lg">Universitas PGRI Mahadewa Indonesia</p>
+        </header>
+
+        <main class="animate-slide-up">
+            <!-- Initial State -->
+            <div id="initialState" class="state">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/20">
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full mb-6 animate-pulse-slow">
+                            <i class="fas fa-id-card text-primary text-4xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-4">Selamat Datang</h2>
+                        <p class="text-slate-300 mb-8">Scan kartu RFID Anda untuk mengakses perpustakaan</p>
+                        <button id="scanBtn" class="group relative w-full py-4 px-8 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-xl shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
+                            <span class="flex items-center justify-center gap-3">
+                                <i class="fas fa-qrcode text-xl"></i>
+                                <span>Scan Kartu RFID</span>
+                            </span>
+                            <div class="absolute inset-0 bg-white/20 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scanning State -->
+            <div id="scanningState" class="state hidden">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/20">
+                    <div class="text-center">
+                        <div class="relative inline-flex items-center justify-center w-32 h-32 mb-6">
+                            <div class="absolute inset-0 border-4 border-primary/30 rounded-full"></div>
+                            <div class="absolute inset-0 border-4 border-primary rounded-full animate-ping opacity-75"></div>
+                            <div class="relative bg-gradient-to-br from-primary to-secondary rounded-full w-24 h-24 flex items-center justify-center">
+                                <i class="fas fa-wifi text-white text-4xl"></i>
+                            </div>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-4">Menunggu Kartu</h2>
+                        <p class="text-slate-300 mb-6">Silahkan tempelkan kartu RFID Anda</p>
+                        <div class="flex items-center justify-center gap-2 text-primary">
+                            <svg class="animate-spin h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-sm font-medium">Mendeteksi...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Processing State -->
+            <div id="processingState" class="state hidden">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/20">
+                    <div class="text-center">
+                        <div class="relative inline-flex items-center justify-center w-32 h-32 mb-6">
+                            <div class="absolute inset-0 border-4 border-secondary/30 rounded-full"></div>
+                            <div class="absolute inset-0 border-4 border-secondary rounded-full animate-spin"></div>
+                            <div class="relative bg-gradient-to-br from-secondary to-primary rounded-full w-24 h-24 flex items-center justify-center">
+                                <i class="fas fa-cog text-white text-4xl animate-spin"></i>
+                            </div>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-4">Memproses</h2>
+                        <p class="text-slate-300">Mohon tunggu, sedang memvalidasi kartu...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Access Granted State -->
+            <div id="accessState" class="state hidden">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-white/20">
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-success to-emerald-500 rounded-full mb-4 shadow-lg">
+                            <i class="fas fa-check text-white text-3xl"></i>
+                        </div>
+                        <h2 id="welcomeMessage" class="text-2xl font-bold text-white mb-2">Selamat Datang!</h2>
+                        <span id="userRole" class="inline-block px-4 py-2 bg-success/20 text-success rounded-full text-sm font-semibold"></span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-semibold text-white text-center mb-4">Pilih Keperluan:</h3>
+
+                        <div class="space-y-3">
+                            <label class="flex items-center gap-4 p-4 bg-white/5 rounded-xl cursor-pointer hover:bg-white/10 transition-all border border-transparent hover:border-primary/50 group">
+                                <input type="radio" name="keperluan" value="meminjam buku/jurnal" class="w-5 h-5 text-primary focus:ring-primary">
+                                <div class="flex items-center gap-3 flex-1">
+                                    <i class="fas fa-book text-primary text-xl group-hover:scale-110 transition-transform"></i>
+                                    <span class="text-white">Meminjam buku/jurnal</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-4 p-4 bg-white/5 rounded-xl cursor-pointer hover:bg-white/10 transition-all border border-transparent hover:border-primary/50 group">
+                                <input type="radio" name="keperluan" value="belajar" class="w-5 h-5 text-primary focus:ring-primary">
+                                <div class="flex items-center gap-3 flex-1">
+                                    <i class="fas fa-graduation-cap text-primary text-xl group-hover:scale-110 transition-transform"></i>
+                                    <span class="text-white">Belajar</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center gap-4 p-4 bg-white/5 rounded-xl cursor-pointer hover:bg-white/10 transition-all border border-transparent hover:border-primary/50 group">
+                                <input type="radio" name="keperluan" value="custom" class="w-5 h-5 text-primary focus:ring-primary">
+                                <div class="flex items-center gap-3 flex-1">
+                                    <i class="fas fa-pen text-primary text-xl group-hover:scale-110 transition-transform"></i>
+                                    <span class="text-white">Tulis sendiri</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="customInput" class="hidden">
+                            <input type="text" id="customKeperluan" maxlength="50" placeholder="Masukkan keperluan Anda (max 50 karakter)"
+                                class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button id="submitBtn" class="flex-1 py-4 px-8 bg-gradient-to-r from-success to-emerald-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i class="fas fa-check"></i>
+                                    <span>Submit</span>
+                                </span>
+                            </button>
+                            <button id="cancelBtn" class="flex-1 py-4 px-8 bg-white/10 text-white font-semibold rounded-xl border border-white/20 hover:bg-white/20 transition-all duration-300">
+                                <span class="flex items-center justify-center gap-2">
+                                    <i class="fas fa-times"></i>
+                                    <span>Batal</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Access Denied State -->
+            <div id="deniedState" class="state hidden">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-danger/30">
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-24 h-24 bg-danger/20 rounded-full mb-6">
+                            <i class="fas fa-times-circle text-danger text-5xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-4">Kartu Tidak Terdaftar</h2>
+                        <p class="text-slate-300 mb-8">Kartu RFID Anda tidak terdaftar dalam sistem perpustakaan</p>
+                        <button id="retryBtn" class="w-full py-4 px-8 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-xl shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-redo"></i>
+                                <span>Coba Lagi</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success State -->
+            <div id="successState" class="state hidden">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-success/30">
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-24 h-24 bg-success/20 rounded-full mb-6 animate-bounce">
+                            <i class="fas fa-check-circle text-success text-5xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-4">Data Tersimpan!</h2>
+                        <p class="text-slate-300 mb-8">Terima kasih telah menggunakan layanan perpustakaan</p>
+                        <button id="newScanBtn" class="w-full py-4 px-8 bg-gradient-to-r from-success to-emerald-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-qrcode"></i>
+                                <span>Scan Kartu Baru</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center mt-12 text-slate-500">
+            <p class="text-sm">
+                <i class="fas fa-shield-alt mr-2"></i>
+                &copy; 2026 Perpustakaan Universitas PGRI Mahadewa Indonesia
+            </p>
+        </footer>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+
+    <script src="/script.js"></script>
+</body>
+</html>

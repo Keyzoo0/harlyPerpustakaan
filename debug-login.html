@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Debug Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .section {
+            background: margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .success { background: #1a5f1a; }
+        .error { background: #5f1a1a; }
+        .warning { background: #5f5f1a; }
+        .info { background: #1a3a5f; }
+        .log {
+            background: #111;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin: 10px 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .step {
+            margin: 5px 0;
+            padding: 5px 10px;
+            background: #222;
+            border-left: 3px solid #666;
+        }
+        .step.pass { border-left-color: #4CAF50; }
+        .step.fail { border-left-color: #f44336; }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+        }
+        input { background: #333; color: #fff; border: 1px solid #555; }
+        button { background: #1976D2; color: #fff; cursor: pointer; }
+        button:hover { background: #1565C0; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Firebase Login Debug Tool</h1>
+
+    <div class="section info">
+        <h2>📋 Step-by-Step Login Flow</h2>
+        <div id="steps"></div>
+    </div>
+
+    <div class="section warning">
+        <h2>🔑 Firebase Config Test</h2>
+        <input type="email" id="testEmail" placeholder="admin@test.com" value="admin@test.com">
+        <input type="password" id="testPassword" placeholder="password">
+        <button onclick="testLogin()">Test Login</button>
+        <div id="loginResult" class="log"></div>
+    </div>
+
+    <div class="section warning">
+        <h2>🌐 Network Test</h2>
+        <button onclick="testNetwork()">Test ESP32 Connection</button>
+        <div id="networkResult" class="log"></div>
+    </div>
+
+    <div class="section error">
+        <h2>📝 Console Log</h2>
+        <button onclick="clearLog()">Clear Log</button>
+        <div id="consoleLog" class="log"></div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+
+    <script>
+        // Override console to capture logs
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function addLog(type, ...args) {
+            const logDiv = document.getElementById('consoleLog');
+            const time = new Date().toLocaleTimeString();
+            const message = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)).join(' ');
+            logDiv.innerHTML += `<div style="color: ${type === 'error' ? '#f44336' : type === 'warn' ? '#ff9800' : '#4CAF50'}">[${time}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        console.log = (...args) => { originalLog(...args); addLog('log', ...args); };
+        console.error = (...args) => { originalError(...args); addLog('error', ...args); };
+        console.warn = (...args) => { originalWarn(...args); addLog('warn', ...args); };
+
+        function addStep(status, message) {
+            const stepsDiv = document.getElementById('steps');
+            const step = document.createElement('div');
+            step.className = `step ${status}`;
+            step.innerHTML = `<strong>${status.toUpperCase()}:</strong> ${message}`;
+            stepsDiv.appendChild(step);
+        }
+
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDhwDcb_bEtBruOWGrHoXDUTWjjAWuPvz8",
+            authDomain: "harlydatabasae.firebaseapp.com",
+            projectId: "harlydatabasae",
+            storageBucket: "harlydatabasae.firebasestorage.app",
+            messagingSenderId: "1070277665093",
+            appId: "1:1070277665093:web:c2725b637dcc4d52adde2c",
+            measurementId: "G-Q8YPWB50QM"
+        };
+
+        let auth = null;
+
+        window.onload = async () => {
+            console.log('=== Login Debug Tool Started ===');
+            console.log('Browser:', navigator.userAgent);
+            console.log('Time:', new Date().toISOString());
+
+            // Step 1: Check Firebase SDK
+            try {
+                if (typeof firebase !== 'undefined') {
+                    addStep('pass', 'Firebase SDK loaded');
+                    console.log('Firebase version:', firebase.SDK_VERSION || '9.0.0');
+                } else {
+                    addStep('fail', 'Firebase SDK not loaded');
+                }
+            } catch (e) {
+                addStep('fail', 'Firebase SDK error: ' + e.message);
+            }
+
+            // Step 2: Initialize Firebase
+            try {
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                addStep('pass', 'Firebase initialized');
+                console.log('Auth instance created');
+            } catch (e) {
+                addStep('fail', 'Firebase init failed: ' + e.message);
+                console.error('Firebase init error:', e);
+                return;
+            }
+
+            // Step 3: Check Auth State
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    addStep('pass', 'Already logged in as: ' + user.email);
+                    console.log('Current user:', user.email, user.uid);
+                } else {
+                    addStep('pass', 'Not logged in - ready for login');
+                }
+            });
+        };
+
+        async function testLogin() {
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            const resultDiv = document.getElementById('loginResult');
+
+            resultDiv.innerHTML = '';
+            console.log('\n=== Testing Login ===');
+            console.log('Email:', email);
+
+            try {
+                console.log('Attempting signInWithEmailAndPassword...');
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+
+                addStep('pass', 'Login successful!');
+                console.log('User:', userCredential.user);
+                console.log('UID:', userCredential.user.uid);
+                console.log('Email verified:', userCredential.user.emailVerified);
+
+                resultDiv.innerHTML = `
+                    <span style="color: #4CAF50;">✅ Login Successful!</span><br>
+                    Email: ${userCredential.user.email}<br>
+                    UID: ${userCredential.user.uid}<br>
+                    Email Verified: ${userCredential.user.emailVerified}
+                `;
+            } catch (error) {
+                addStep('fail', 'Login failed: ' + error.message);
+                console.error('Login error:', error);
+                console.error('Error code:', error.code);
+                console.error('Full error:', JSON.stringify(error, null, 2));
+
+                let errorMsg = error.message || 'Unknown error';
+
+                // Common error explanations
+                const errorGuide = {
+                    'auth/invalid-email': 'Format email salah',
+                    'auth/user-not-found': 'Email tidak terdaftar di Firebase',
+                    'auth/wrong-password': 'Password salah',
+                    'auth/email-already-in-use': 'Email sudah digunakan',
+                    'auth/invalid-api-key': 'API Key Firebase salah',
+                    'auth/network-request-failed': 'Gagal koneksi ke Firebase (cek internet)',
+                    'auth/too-many-requests': 'Terlalu banyak percobaan, coba lagi nanti',
+                    'auth/operation-not-allowed': 'Email/Password login tidak di-enable di Firebase Console'
+                };
+
+                if (error.code && errorGuide[error.code]) {
+                    errorMsg += '<br><br><strong>Penjelasan:</strong> ' + errorGuide[error.code];
+                }
+
+                resultDiv.innerHTML = `<span style="color: #f44336;">❌ ${errorMsg}</span>`;
+            }
+        }
+
+        async function testNetwork() {
+            const resultDiv = document.getElementById('networkResult');
+            resultDiv.innerHTML = '<div>Testing network connection...</div>';
+
+            console.log('\n=== Testing Network ===');
+
+            // Test 1: Firebase Connectivity
+            try {
+                const response = await fetch('https://harlydatabasae.firebaseio.com/.json');
+                if (response.ok) {
+                    addStep('pass', 'Firebase reachable');
+                    console.log('Firebase status:', response.status);
+                } else {
+                    addStep('fail', 'Firebase error: ' + response.status);
+                }
+            } catch (e) {
+                addStep('fail', 'Firebase unreachable: ' + e.message);
+                console.error('Firebase error:', e);
+            }
+
+            // Test 2: ESP32 Connection (try common IPs)
+            const esp32IPs = [
+                'http://192.168.1.100',
+                'http://192.168.1.1',
+                'http://perpustakaan.local',
+                window.location.origin
+            ];
+
+            resultDiv.innerHTML += '<div>Testing ESP32 connections...</div>';
+
+            for (const ip of esp32IPs) {
+                try {
+                    console.log('Testing:', ip);
+                    const response = await fetch(ip + '/api/ip', {
+                        method: 'GET',
+                        mode: 'cors'
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        addStep('pass', 'ESP32 connected: ' + ip);
+                        console.log('ESP32 IP:', data.ip);
+                        resultDiv.innerHTML += `<div style="color: #4CAF50;">✅ ESP32: ${ip} - ${data.ip}</div>`;
+                        break;
+                    }
+                } catch (e) {
+                    console.log('Failed:', ip, e.message);
+                }
+            }
+
+            // Test 3: Local Admin Panel
+            try {
+                const adminPath = window.location.pathname + 'admin/index.html';
+                const response = await fetch(adminPath);
+                if (response.ok) {
+                    addStep('pass', 'Admin panel files accessible');
+                    console.log('Admin panel size:', response.headers.get('content-length'));
+                } else {
+                    addStep('fail', 'Admin panel files not found: ' + response.status);
+                }
+            } catch (e) {
+                addStep('fail', 'Admin panel error: ' + e.message);
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('consoleLog').innerHTML = '';
+            document.getElementById('steps').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

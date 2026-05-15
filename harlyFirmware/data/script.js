@@ -29,9 +29,9 @@ const states = {
 
 // Show state function
 function showState(stateName) {
-    Object.values(states).forEach(state => state.classList.remove('active'));
+    Object.values(states).forEach(state => state && state.classList.add('hidden'));
     if (states[stateName]) {
-        states[stateName].classList.add('active');
+        states[stateName].classList.remove('hidden');
     }
 }
 
@@ -49,14 +49,14 @@ function connectEventSource() {
         const data = JSON.parse(event.data);
         console.log('RFID Event:', data);
 
-        if (data.mode === 'user' && data.uid) {
+        if (data.uid) {
             handleCardScan(data.uid);
         }
     });
 
     eventSource.onerror = (error) => {
         console.error('EventSource error:', error);
-        setTimeout(() => connectEventSource(), 5000); // Reconnect after 5 seconds
+        setTimeout(() => connectEventSource(), 5000);
     };
 }
 
@@ -65,12 +65,10 @@ async function handleCardScan(uid) {
     console.log('Card scanned:', uid);
     currentCardUID = uid;
 
-    // Check if we're in scanning mode
-    if (!states.scanning.classList.contains('active')) {
+    if (!states.scanning || !states.scanning.classList.contains('hidden') === false) {
         return;
     }
 
-    // Close EventSource temporarily
     if (eventSource) {
         eventSource.close();
     }
@@ -78,13 +76,11 @@ async function handleCardScan(uid) {
     showState('processing');
 
     try {
-        // Query Firestore for user with this UID
         const usersRef = db.collection('users');
         const query = usersRef.where('uid', '==', uid);
         const snapshot = await query.get();
 
         if (!snapshot.empty) {
-            // User found
             const userDoc = snapshot.docs[0];
             currentUser = userDoc.data();
             currentUser.id = userDoc.id;
@@ -92,7 +88,6 @@ async function handleCardScan(uid) {
             console.log('User found:', currentUser);
             showAccessGranted();
         } else {
-            // User not found
             console.log('User not found');
             showAccessDenied();
         }
@@ -101,14 +96,17 @@ async function handleCardScan(uid) {
         showAccessDenied();
     }
 
-    // Reconnect EventSource
     connectEventSource();
 }
 
 // Show access granted state
-function showAccessGranted() {
-    document.getElementById('welcomeMessage').textContent = `Selamat Datang, ${currentUser.nama}!`;
+async function showAccessGranted() {
+    const namaPanggilan = currentUser.nama_panggilan || currentUser.nama;
+    document.getElementById('welcomeMessage').textContent = `Selamat Datang, ${namaPanggilan}!`;
     document.getElementById('userRole').textContent = currentUser.role;
+    
+    await updateLCD("Selamat Datang", namaPanggilan);
+    
     showState('access');
 }
 
@@ -145,10 +143,12 @@ async function submitLog() {
     }
 
     try {
-        // Add log to Firestore
+        const namaPanggilan = currentUser.nama_panggilan || currentUser.nama;
+
         const logData = {
             uid: currentUser.uid,
             nama: currentUser.nama,
+            nama_panggilan: currentUser.nama_panggilan || '',
             role: currentUser.role,
             keperluan: keperluan,
             timestamp: firebase.firestore.FieldValue.serverTimestamp()
@@ -157,8 +157,7 @@ async function submitLog() {
         await db.collection('logs').add(logData);
         console.log('Log added successfully');
 
-        // Update ESP32 LCD
-        await updateLCD(currentUser.nama, keperluan);
+        await updateLCD("Selamat datang", namaPanggilan);
 
         showState('success');
         currentUser = null;
@@ -191,47 +190,66 @@ async function updateLCD(line1, line2) {
 }
 
 // Event Listeners
-document.getElementById('scanBtn').addEventListener('click', () => {
-    // Set ESP32 to user mode
-    fetch('/api/mode', {
+document.getElementById('scanBtn')?.addEventListener('click', () => {
+    fetch('/api/request', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: 'mode=user'
+        body: 'type=user'
     }).then(() => {
         showState('scanning');
     }).catch(error => {
-        console.error('Error setting mode:', error);
+        console.error('Error requesting scan:', error);
     });
 });
 
-document.getElementById('retryBtn').addEventListener('click', () => {
+document.getElementById('retryBtn')?.addEventListener('click', () => {
+    fetch('/api/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'type=cancel'
+    }).catch(() => {});
     showState('initial');
 });
 
-document.getElementById('newScanBtn').addEventListener('click', () => {
-    showState('initial');
+document.getElementById('newScanBtn')?.addEventListener('click', () => {
+    fetch('/api/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'type=user'
+    }).then(() => showState('scanning')).catch(() => {});
 });
 
-document.getElementById('cancelBtn').addEventListener('click', () => {
+document.getElementById('cancelBtn')?.addEventListener('click', () => {
+    fetch('/api/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'type=cancel'
+    }).catch(() => {});
     showState('initial');
     currentUser = null;
     currentCardUID = null;
 });
 
-document.getElementById('submitBtn').addEventListener('click', submitLog);
+document.getElementById('submitBtn')?.addEventListener('click', submitLog);
 
-// Handle custom keperluan input
 document.getElementsByName('keperluan').forEach(input => {
     input.addEventListener('change', (e) => {
         const customInput = document.getElementById('customInput');
         if (e.target.value === 'custom') {
-            customInput.classList.remove('hidden');
+            customInput?.classList.remove('hidden');
         } else {
-            customInput.classList.add('hidden');
+            customInput?.classList.add('hidden');
         }
     });
+});
+
+// Auto-update from Firestore - real-time sync
+db.collection('logs').orderBy('timestamp', 'desc').limit(1).onSnapshot((snapshot) => {
+    console.log('Logs updated, checking if new entry...');
+}, (error) => {
+    console.error('Firestore listener error:', error);
 });
 
 // Initialize

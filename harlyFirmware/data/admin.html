@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Perpustakaan Universitas PGRI Mahadewa Indonesia</title>
+    <link rel="icon" type="image/x-icon" href="/logo.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/admin.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#fbbf24',
+                        secondary: '#f59e0b',
+                        success: '#22c55e',
+                        danger: '#ef4444',
+                        warning: '#eab308',
+                        info: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-900 min-h-screen">
+    <!-- Dashboard Screen -->
+    <div id="dashboardScreen" class="screen">
+        <!-- Sidebar & Main Content -->
+        <div class="flex min-h-screen">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-slate-800 fixed h-full hidden lg:block">
+                <div class="p-6">
+                    <div class="flex items-center gap-3">
+                        <img src="/logo.ico" alt="Logo" class="w-14 h-14 object-contain">
+                        <span class="text-white font-bold text-lg">PERPUSTAKAAN</span>
+                    </div>
+                </div>
+
+                <nav class="px-4 space-y-2">
+                    <button id="navUsers" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white bg-gradient-to-r from-primary to-secondary">
+                        <i class="fas fa-users"></i>
+                        <span>Manajemen User</span>
+                    </button>
+                    <button id="navAnalytics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-700 hover:text-white transition-all">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Analitik</span>
+                    </button>
+                </nav>
+
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 lg:ml-64">
+                <!-- Mobile Header -->
+                <div class="lg:hidden bg-slate-800 p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <img src="/logo.ico" alt="Logo" class="w-8 h-8 object-contain">
+                        <span class="text-white font-bold">PERPUSTAKAAN</span>
+                    </div>
+                    <button id="mobileMenuBtn" class="text-white p-2">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Content Container -->
+                <div class="p-6">
+                    <!-- Users Management Section -->
+                    <div id="usersSection" class="section">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                            <h2 class="text-2xl font-bold text-white">
+                                <i class="fas fa-users mr-2 text-primary"></i>
+                                Manajemen User
+                            </h2>
+                            <button id="addUserBtn"
+                                class="px-6 py-3 bg-gradient-to-r from-success to-emerald-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                                <span class="flex items-center gap-2">
+                                    <i class="fas fa-plus"></i>
+                                    <span>Tambah User</span>
+                                </span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white/10 backdrop-blur-xl rounded-2xl overflow-hidden border border-white/10">
+                            <div class="overflow-x-auto">
+                                <table id="usersTable" class="w-full">
+                                    <thead>
+                                        <tr class="bg-slate-800/50">
+                                            <th class="px-6 py-4 text-left text-sm font-semibold text-white">Nama</th>
+                                            <th class="px-6 py-4 text-left text-sm font-semibold text-white">Role</th>
+                                            <th class="px-6 py-4 text-left text-sm font-semibold text-white">No HP</th>
+                                            <th class="px-6 py-4 text-left text-sm font-semibold text-white">Alamat</th>
+                                            <th class="px-6 py-4 text-left text-sm font-semibold text-white">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="noUsers" class="hidden text-center py-12">
+                            <div class="inline-flex items-center justify-center w-16 h-16 bg-slate-700/50 rounded-full mb-4">
+                                <i class="fas fa-users text-slate-500 text-2xl"></i>
+                            </div>
+                            <p class="text-slate-400">Belum ada user terdaftar</p>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Section -->
+                    <div id="analyticsSection" class="section hidden">
+                        <h2 class="text-2xl font-bold text-white mb-6">
+                            <i class="fas fa-chart-line mr-2 text-primary"></i>
+                            Dashboard Analitik
+                        </h2>
+
+                        <!-- Stats Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                            <div class="bg-gradient-to-br from-primary/20 to-primary/10 backdrop-blur-xl rounded-2xl p-6 border border-primary/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-slate-400 text-sm mb-1">Total Pengunjung</p>
+                                        <p id="totalVisitors" class="text-3xl font-bold text-white">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 bg-primary/30 rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-users text-primary text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-success/20 to-success/10 backdrop-blur-xl rounded-2xl p-6 border border-success/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-slate-400 text-sm mb-1">Mahasiswa</p>
+                                        <p id="totalMahasiswa" class="text-3xl font-bold text-white">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 bg-success/30 rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-graduation-cap text-success text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-warning/20 to-warning/10 backdrop-blur-xl rounded-2xl p-6 border border-warning/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-slate-400 text-sm mb-1">Dosen</p>
+                                        <p id="totalDosen" class="text-3xl font-bold text-white">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 bg-warning/30 rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-chalkboard-teacher text-warning text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-secondary/20 to-secondary/10 backdrop-blur-xl rounded-2xl p-6 border border-secondary/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-slate-400 text-sm mb-1">Pengunjung</p>
+                                        <p id="totalPengunjung" class="text-3xl font-bold text-white">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 bg-secondary/30 rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-user text-secondary text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/10">
+                                <h3 class="text-lg font-semibold text-white mb-4">
+                                    <i class="fas fa-calendar-alt mr-2 text-primary"></i>
+                                    Grafik Tahun Ini
+                                </h3>
+                                <canvas id="yearChart"></canvas>
+                            </div>
+
+                            <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/10">
+                                <h3 class="text-lg font-semibold text-white mb-4">
+                                    <i class="fas fa-calendar-week mr-2 text-primary"></i>
+                                    Grafik Bulan Ini
+                                </h3>
+                                <canvas id="monthChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Log Check -->
+                        <div class="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/10">
+                            <h3 class="text-lg font-semibold text-white mb-4">
+                                <i class="fas fa-search mr-2 text-primary"></i>
+                                Cek Log
+                            </h3>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Tanggal Awal</label>
+                                    <input type="date" id="dateStart"
+                                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Tanggal Akhir</label>
+                                    <input type="date" id="dateEnd"
+                                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                                </div>
+                                <div class="flex items-end">
+                                    <button id="checkLogsBtn"
+                                        class="w-full py-2 px-4 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                                        <span class="flex items-center justify-center gap-2">
+                                            <i class="fas fa-search"></i>
+                                            <span>Cek Log</span>
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table id="logsTable" class="w-full">
+                                    <thead>
+                                        <tr class="bg-slate-800/50">
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-white">UID</th>
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-white">Nama</th>
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-white">Role</th>
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-white">Keperluan</th>
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-white">Timestamp</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+
+                            <div id="noLogs" class="hidden text-center py-8">
+                                <p class="text-slate-400">Tidak ada data log</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-white">
+                    <i class="fas fa-user-plus mr-2 text-success"></i>
+                    Tambah User
+                </h3>
+                <button class="modal-close text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form id="addUserForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Lengkap</label>
+                    <input type="text" id="newUserName" required
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Panggilan <span class="text-slate-500 text-xs">(maks 10 karakter)</span></label>
+                    <input type="text" id="newUserNickname" maxlength="10"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all"
+                        placeholder="1 kata saja">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">No HP</label>
+                    <input type="tel" id="newUserPhone"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Role</label>
+                    <select id="newUserRole" required
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                        <option value="">Pilih Role</option>
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="dosen">Dosen</option>
+                        <option value="pengunjung">Pengunjung</option>
+                    </select>
+                </div>
+
+                <div id="mahasiswaFields" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">NIM</label>
+                        <input type="text" id="newUserNIM"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Prodi</label>
+                        <input type="text" id="newUserProdi"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Fakultas</label>
+                        <input type="text" id="newUserFakultas"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Alamat</label>
+                    <input type="text" id="newUserAddress"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3 px-4 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                    <span class="flex items-center justify-center gap-2">
+                        <i class="fas fa-arrow-right"></i>
+                        <span>Lanjut</span>
+                    </span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scan Card Modal -->
+    <div id="scanCardModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-white">
+                    <i class="fas fa-qrcode mr-2 text-primary"></i>
+                    Scan Kartu
+                </h3>
+                <button class="modal-close text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div id="scanPending" class="scan-state text-center">
+                    <div class="relative inline-flex items-center justify-center w-32 h-32 mb-6">
+                        <div class="absolute inset-0 border-4 border-primary/30 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-primary rounded-full animate-ping opacity-75"></div>
+                        <div class="relative bg-gradient-to-br from-primary to-secondary rounded-full w-24 h-24 flex items-center justify-center">
+                            <i class="fas fa-qrcode text-white text-3xl"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-300 mb-4">Silahkan tempelkan kartu RFID</p>
+                    <div class="flex items-center justify-center gap-2 text-primary">
+                        <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-sm">Scanning...</span>
+                    </div>
+                </div>
+
+                <div id="scanSuccess" class="scan-state hidden text-center">
+                    <div class="inline-flex items-center justify-center w-24 h-24 bg-success/20 rounded-full mb-6">
+                        <i class="fas fa-check-circle text-success text-5xl"></i>
+                    </div>
+                    <p class="text-white text-lg font-semibold mb-2">Pendaftaran Berhasil!</p>
+                    <p class="text-slate-400 mb-4">UID: <span id="scannedUID" class="font-mono"></span></p>
+                    <button id="scanDoneBtn"
+                        class="px-6 py-3 bg-gradient-to-r from-success to-emerald-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-check"></i>
+                            <span>Selesai</span>
+                        </span>
+                    </button>
+                </div>
+
+                <div id="scanError" class="scan-state hidden text-center">
+                    <div class="inline-flex items-center justify-center w-24 h-24 bg-danger/20 rounded-full mb-6">
+                        <i class="fas fa-exclamation-circle text-danger text-5xl"></i>
+                    </div>
+                    <p class="text-white text-lg font-semibold mb-2">Kartu Sudah Terdaftar!</p>
+                    <p class="text-slate-400 mb-4">UID: <span id="duplicateUID" class="font-mono"></span></p>
+                    <div class="flex gap-3">
+                        <button id="scanAnotherBtn"
+                            class="flex-1 px-4 py-3 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-redo"></i>
+                                <span>Scan Lagi</span>
+                            </span>
+                        </button>
+                        <button id="scanCancelBtn"
+                            class="flex-1 px-4 py-3 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-times"></i>
+                                <span>Batal</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-white">
+                    <i class="fas fa-user-edit mr-2 text-warning"></i>
+                    Edit User
+                </h3>
+                <button class="modal-close text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form id="editUserForm" class="p-6 space-y-4">
+                <input type="hidden" id="editUserId">
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">UID Kartu</label>
+                    <div class="px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-slate-400 font-mono text-sm" id="editUserUID"></div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Lengkap</label>
+                    <input type="text" id="editUserName" required
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Panggilan <span class="text-slate-500 text-xs">(maks 10 karakter)</span></label>
+                    <input type="text" id="editUserNickname" maxlength="10"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">No HP</label>
+                    <input type="tel" id="editUserPhone"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Role</label>
+                    <select id="editUserRole" required
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                        <option value="">Pilih Role</option>
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="dosen">Dosen</option>
+                        <option value="pengunjung">Pengunjung</option>
+                    </select>
+                </div>
+
+                <div id="editMahasiswaFields" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">NIM</label>
+                        <input type="text" id="editUserNIM"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Prodi</label>
+                        <input type="text" id="editUserProdi"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Fakultas</label>
+                        <input type="text" id="editUserFakultas"
+                            class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-2">Alamat</label>
+                    <input type="text" id="editUserAddress"
+                        class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all">
+                </div>
+
+                <button type="button" id="changeCardBtn"
+                    class="w-full py-2 px-4 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                    <span class="flex items-center justify-center gap-2">
+                        <i class="fas fa-qrcode"></i>
+                        <span>Ganti Kartu</span>
+                    </span>
+                </button>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="submit"
+                        class="flex-1 py-3 px-4 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-save"></i>
+                            <span>Simpan</span>
+                        </span>
+                    </button>
+                    <button type="button" id="cancelEditBtn"
+                        class="flex-1 py-3 px-4 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-times"></i>
+                            <span>Batal</span>
+                        </span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Card Modal -->
+    <div id="changeCardModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-white">
+                    <i class="fas fa-qrcode mr-2 text-primary"></i>
+                    Ganti Kartu
+                </h3>
+                <button class="modal-close text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div id="changePending" class="scan-state text-center">
+                    <div class="relative inline-flex items-center justify-center w-32 h-32 mb-6">
+                        <div class="absolute inset-0 border-4 border-primary/30 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-primary rounded-full animate-ping opacity-75"></div>
+                        <div class="relative bg-gradient-to-br from-primary to-secondary rounded-full w-24 h-24 flex items-center justify-center">
+                            <i class="fas fa-qrcode text-white text-3xl"></i>
+                        </div>
+                    </div>
+                    <p class="text-slate-300 mb-4">Silahkan tempelkan kartu RFID baru</p>
+                    <div class="flex items-center justify-center gap-2 text-primary">
+                        <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-sm">Scanning...</span>
+                    </div>
+                </div>
+
+                <div id="changeSuccess" class="scan-state hidden text-center">
+                    <div class="inline-flex items-center justify-center w-24 h-24 bg-success/20 rounded-full mb-6">
+                        <i class="fas fa-check-circle text-success text-5xl"></i>
+                    </div>
+                    <p class="text-white text-lg font-semibold mb-2">Kartu Berhasil Diganti!</p>
+                    <p class="text-slate-400 mb-4">UID: <span id="newCardUID" class="font-mono"></span></p>
+                    <button id="changeDoneBtn"
+                        class="px-6 py-3 bg-gradient-to-r from-success to-emerald-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-check"></i>
+                            <span>Selesai</span>
+                        </span>
+                    </button>
+                </div>
+
+                <div id="changeError" class="scan-state hidden text-center">
+                    <div class="inline-flex items-center justify-center w-24 h-24 bg-danger/20 rounded-full mb-6">
+                        <i class="fas fa-exclamation-circle text-danger text-5xl"></i>
+                    </div>
+                    <p class="text-white text-lg font-semibold mb-2">Kartu Sudah Terdaftar!</p>
+                    <div class="flex gap-3 mt-4">
+                        <button id="changeRetryBtn"
+                            class="flex-1 px-4 py-3 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-redo"></i>
+                                <span>Scan Lagi</span>
+                            </span>
+                        </button>
+                        <button id="changeCancelBtn"
+                            class="flex-1 px-4 py-3 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                            <span class="flex items-center justify-center gap-2">
+                                <i class="fas fa-times"></i>
+                                <span>Batal</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="p-6 text-center">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-danger/20 rounded-full mb-4">
+                    <i class="fas fa-exclamation-triangle text-danger text-4xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Hapus User?</h3>
+                <p class="text-slate-400 mb-6">Apakah Anda yakin ingin menghapus <span id="deleteUserName" class="text-white font-semibold"></span>?</p>
+                <p class="text-danger text-sm mb-6">Tindakan ini tidak dapat dibatalkan!</p>
+                <div class="flex gap-3">
+                    <button id="confirmDeleteBtn"
+                        class="flex-1 py-3 px-4 bg-danger text-white font-semibold rounded-lg shadow-lg hover:bg-red-600 transition-colors">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-trash"></i>
+                            <span>Hapus</span>
+                        </span>
+                    </button>
+                    <button id="cancelDeleteBtn"
+                        class="flex-1 py-3 px-4 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                        <span class="flex items-center justify-center gap-2">
+                            <i class="fas fa-times"></i>
+                            <span>Batal</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info User Modal -->
+    <div id="infoUserModal" class="modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-white">
+                    <i class="fas fa-user-circle mr-2 text-info"></i>
+                    Info User
+                </h3>
+                <button class="modal-close text-slate-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">UID Kartu:</span>
+                    <span id="infoUserUID" class="col-span-2 text-white font-mono text-sm"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">Nama:</span>
+                    <span id="infoUserNama" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">Panggilan:</span>
+                    <span id="infoUserNickname" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">Role:</span>
+                    <span id="infoUserRole" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mahasiswa-only hidden">
+                    <span class="text-slate-400">NIM:</span>
+                    <span id="infoUserNIM" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mahasiswa-only hidden">
+                    <span class="text-slate-400">Prodi:</span>
+                    <span id="infoUserProdi" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mahasiswa-only hidden">
+                    <span class="text-slate-400">Fakultas:</span>
+                    <span id="infoUserFakultas" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">No HP:</span>
+                    <span id="infoUserPhone" class="col-span-2 text-white"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-slate-400">Alamat:</span>
+                    <span id="infoUserAddress" class="col-span-2 text-white"></span>
+                </div>
+            </div>
+            <div class="p-6 pt-0">
+                <button onclick="closeModal('infoUserModal')"
+                    class="w-full py-3 px-4 bg-slate-600 text-white font-semibold rounded-lg hover:bg-slate-500 transition-colors">
+                    <span class="flex items-center justify-center gap-2">
+                        <i class="fas fa-times"></i>
+                        <span>Tutup</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs (Firestore only - no Auth) -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+
+    <script>
+        console.log('=== ADMIN PAGE LOADED ===');
+        console.log('Timestamp:', new Date().toISOString());
+        console.log('Script version: 2.0');
+        console.log('Firebase SDK loaded:', typeof firebase !== 'undefined');
+    </script>
+    <script src="/admin.js"></script>
+</body>
+</html>

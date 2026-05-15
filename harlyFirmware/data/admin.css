@@ -1,0 +1,57 @@
+/* Custom styles for Admin Panel */
+/* Using Tailwind CSS - this file is minimal */
+
+.screen {
+    display: block;
+}
+
+.screen.hidden {
+    display: none !important;
+}
+
+.section {
+    display: none;
+}
+
+.section.hidden {
+    display: none !important;
+}
+
+.section:not(.hidden) {
+    display: block;
+}
+
+.modal.hidden {
+    display: none !important;
+}
+
+.scan-state {
+    display: none;
+}
+
+.scan.scan-state.hidden {
+    display: none !important;
+}
+
+.scan-state:not(.hidden) {
+    display: block;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1e293b;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #64748b;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
